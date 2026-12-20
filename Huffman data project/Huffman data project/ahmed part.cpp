@@ -47,7 +47,7 @@ bool calculateFrequency(string filename) {
     return true;
 }
 
-// 3. Linked List
+// Linked List
 class LinkedList {
 
 public:
