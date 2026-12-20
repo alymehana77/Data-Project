@@ -47,7 +47,7 @@ bool calculateFrequency(string filename) {
     return true;
 }
 
-  //  Linked List
+// 3. Linked List
 class LinkedList {
 
 public:
@@ -109,6 +109,7 @@ public:
         head = nullptr;
     }
 };
+
 //  Create Nodes
 
 LinkedList createNodes() {
@@ -123,4 +124,177 @@ LinkedList createNodes() {
     }
 
     return list;
+}
+
+//  Min Heap
+
+class MinHeap {
+
+private:
+
+    Node** heap;
+    int capacity;
+    int heapSize;
+
+    void swapNodes(int i, int j) {
+        Node* temp = heap[i];
+        heap[i] = heap[j];
+        heap[j] = temp;
+    }
+
+    void heapifyUp(int index) {
+
+        while (index > 0) {
+
+            int parent = (index - 1) / 2;
+
+            if (heap[parent]->frequency <= heap[index]->frequency)
+                break;
+
+            swapNodes(parent, index);
+
+            index = parent;
+        }
+    }
+
+    void heapifyDown(int index) {
+
+        while (true) {
+
+            int smallest = index;
+            int left = 2 * index + 1;
+            int right = 2 * index + 2;
+
+            if (left < heapSize &&
+                heap[left]->frequency < heap[smallest]->frequency) {
+                smallest = left;
+            }
+
+            if (right < heapSize &&
+                heap[right]->frequency < heap[smallest]->frequency) {
+                smallest = right;
+            }
+
+            if (smallest == index)
+                break;
+
+            swapNodes(index, smallest);
+
+            index = smallest;
+        }
+    }
+
+public:
+
+    MinHeap(int size) {
+
+        capacity = size;
+        heapSize = 0;
+
+        heap = new Node * [capacity];
+    }
+
+    void insert(Node* newNode) {
+
+        if (heapSize == capacity)
+            return;
+
+        heap[heapSize] = newNode;
+
+        heapifyUp(heapSize);
+
+        heapSize++;
+    }
+
+    Node* extractMin() {
+
+        if (heapSize == 0)
+            return nullptr;
+
+        Node* minNode = heap[0];
+
+        heapSize--;
+
+        if (heapSize > 0) {
+            heap[0] = heap[heapSize];
+            heapifyDown(0);
+        }
+
+        return minNode;
+    }
+
+    bool isEmpty() {
+        return heapSize == 0;
+    }
+
+    ~MinHeap() {
+        delete[] heap;
+    }
+};
+//  Main
+int main() {
+
+    string filename;
+
+    cout << "Enter file name: ";
+    cin >> filename;
+
+    // Calculate Frequencies
+    if (!calculateFrequency(filename)) {
+        return 0;
+    }
+
+    // Create Linked List
+    LinkedList nodes = createNodes();
+
+    cout << "\n========== Frequency Table ==========\n";
+
+    nodes.display();
+
+    // Count unique characters
+    int uniqueCharacters = 0;
+
+    for (int i = 0; i < 256; i++) {
+        if (frequencyTable[i] > 0)
+            uniqueCharacters++;
+    }
+
+    // Create Min Heap
+    MinHeap heap(uniqueCharacters);
+
+    Node* temp = nodes.head;
+
+    while (temp != nullptr) {
+
+        Node* newNode = new Node(
+            temp->character,
+            temp->frequency
+        );
+
+        heap.insert(newNode);
+
+        temp = temp->next;
+    }
+
+    cout << "\n========== Min Heap ==========\n";
+
+    while (!heap.isEmpty()) {
+
+        Node* minNode = heap.extractMin();
+
+        if (minNode->character == ' ')
+            cout << "[SPACE]";
+        else if (minNode->character == '\n')
+            cout << "[NEW LINE]";
+        else if (minNode->character == '\t')
+            cout << "[TAB]";
+        else
+            cout << minNode->character;
+
+        cout << " : " << minNode->frequency << endl;
+
+        delete minNode;
+    }
+
+    return 0;
 }
