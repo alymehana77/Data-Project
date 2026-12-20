@@ -47,51 +47,254 @@ bool calculateFrequency(string filename) {
     return true;
 }
 
-#include <iostream>
-#include <string>
-#include <fstream>
-using namespace std;
-//  Node Struct
-struct Node {
-    char character;
-    int frequency;
+// 3. Linked List
+class LinkedList {
 
-    Node* next;
+public:
 
-    Node(char ch, int freq) {
-        character = ch;
-        frequency = freq;
-        next = nullptr;
+    Node* head;
+
+    LinkedList() {
+        head = nullptr;
+    }
+
+    void insert(char ch, int freq) {
+
+        Node* newNode = new Node(ch, freq);
+
+        if (head == nullptr) {
+            head = newNode;
+            return;
+        }
+
+        Node* temp = head;
+
+        while (temp->next != nullptr) {
+            temp = temp->next;
+        }
+
+        temp->next = newNode;
+    }
+
+    void display() {
+
+        Node* temp = head;
+
+        while (temp != nullptr) {
+
+            if (temp->character == ' ')
+                cout << "[SPACE]";
+            else if (temp->character == '\n')
+                cout << "[NEW LINE]";
+            else if (temp->character == '\t')
+                cout << "[TAB]";
+            else
+                cout << temp->character;
+
+            cout << " : " << temp->frequency << endl;
+
+            temp = temp->next;
+        }
+    }
+
+    ~LinkedList() {
+        Node* temp = head;
+
+        while (temp != nullptr) {
+            Node* nextNode = temp->next;
+            delete temp;
+            temp = nextNode;
+        }
+
+        head = nullptr;
     }
 };
 
-// Frequency Table
+//  Create Nodes
 
-int frequencyTable[256] = { 0 };
+LinkedList createNodes() {
 
-bool calculateFrequency(string filename) {
+    LinkedList list;
 
-    ifstream file(filename, ios::binary);
+    for (int i = 0; i < 256; i++) {
 
-    if (!file.is_open()) {
-        cout << "Error: Cannot open file!" << endl;
-        return false;
+        if (frequencyTable[i] > 0) {
+            list.insert((char)i, frequencyTable[i]);
+        }
     }
 
-    char ch;
-    bool isEmpty = true;
+    return list;
+}
 
-    while (file.get(ch)) {
-        frequencyTable[(unsigned char)ch]++;
-        isEmpty = false;
+//  Min Heap
+
+class MinHeap {
+
+private:
+
+    Node** heap;
+    int capacity;
+    int heapSize;
+
+    void swapNodes(int i, int j) {
+        Node* temp = heap[i];
+        heap[i] = heap[j];
+        heap[j] = temp;
     }
 
-    file.close();
+    void heapifyUp(int index) {
 
-    if (isEmpty) {
-        cout << "The file is empty!" << endl;
-        return false;
+        while (index > 0) {
+
+            int parent = (index - 1) / 2;
+
+            if (heap[parent]->frequency <= heap[index]->frequency)
+                break;
+
+            swapNodes(parent, index);
+
+            index = parent;
+        }
     }
 
-    return true;
+    void heapifyDown(int index) {
+
+        while (true) {
+
+            int smallest = index;
+            int left = 2 * index + 1;
+            int right = 2 * index + 2;
+
+            if (left < heapSize &&
+                heap[left]->frequency < heap[smallest]->frequency) {
+                smallest = left;
+            }
+
+            if (right < heapSize &&
+                heap[right]->frequency < heap[smallest]->frequency) {
+                smallest = right;
+            }
+
+            if (smallest == index)
+                break;
+
+            swapNodes(index, smallest);
+
+            index = smallest;
+        }
+    }
+
+public:
+
+    MinHeap(int size) {
+
+        capacity = size;
+        heapSize = 0;
+
+        heap = new Node * [capacity];
+    }
+
+    void insert(Node* newNode) {
+
+        if (heapSize == capacity)
+            return;
+
+        heap[heapSize] = newNode;
+
+        heapifyUp(heapSize);
+
+        heapSize++;
+    }
+
+    Node* extractMin() {
+
+        if (heapSize == 0)
+            return nullptr;
+
+        Node* minNode = heap[0];
+
+        heapSize--;
+
+        if (heapSize > 0) {
+            heap[0] = heap[heapSize];
+            heapifyDown(0);
+        }
+
+        return minNode;
+    }
+
+    bool isEmpty() {
+        return heapSize == 0;
+    }
+
+    ~MinHeap() {
+        delete[] heap;
+    }
+};
+//  Main
+int main() {
+
+    string filename;
+
+    cout << "Enter file name: ";
+    cin >> filename;
+
+    // Calculate Frequencies
+    if (!calculateFrequency(filename)) {
+        return 0;
+    }
+
+    // Create Linked List
+    LinkedList nodes = createNodes();
+
+    cout << "\n========== Frequency Table ==========\n";
+
+    nodes.display();
+
+    // Count unique characters
+    int uniqueCharacters = 0;
+
+    for (int i = 0; i < 256; i++) {
+        if (frequencyTable[i] > 0)
+            uniqueCharacters++;
+    }
+
+    // Create Min Heap
+    MinHeap heap(uniqueCharacters);
+
+    Node* temp = nodes.head;
+
+    while (temp != nullptr) {
+
+        Node* newNode = new Node(
+            temp->character,
+            temp->frequency
+        );
+
+        heap.insert(newNode);
+
+        temp = temp->next;
+    }
+
+    cout << "\n========== Min Heap ==========\n";
+
+    while (!heap.isEmpty()) {
+
+        Node* minNode = heap.extractMin();
+
+        if (minNode->character == ' ')
+            cout << "[SPACE]";
+        else if (minNode->character == '\n')
+            cout << "[NEW LINE]";
+        else if (minNode->character == '\t')
+            cout << "[TAB]";
+        else
+            cout << minNode->character;
+
+        cout << " : " << minNode->frequency << endl;
+
+        delete minNode;
+    }
+
+    return 0;
 }
