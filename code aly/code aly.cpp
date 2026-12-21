@@ -237,6 +237,36 @@ public:
         delete[] heap;
     }
 };
+// Build Huffman Tree
+Node* buildHuffmanTree(MinHeap& heap) {
+
+    while (!heap.isEmpty()) {
+
+        // Extract the two minimum nodes
+        Node* leftNode = heap.extractMin();
+
+        if (heap.isEmpty()) {
+            return leftNode;
+        }
+
+        Node* rightNode = heap.extractMin();
+
+        // Create a new parent node
+        Node* parent = new Node(
+            '\0',
+            leftNode->frequency + rightNode->frequency
+        );
+
+        // Connect the children
+        parent->left = leftNode;
+        parent->right = rightNode;
+
+        // Insert the parent back into Min Heap
+        heap.insert(parent);
+    }
+
+    return nullptr;
+}
 //  Main
 int main() {
 
