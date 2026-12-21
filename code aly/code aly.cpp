@@ -3,16 +3,22 @@
 #include <fstream>
 using namespace std;
 //  Node Struct
+// Node Struct
 struct Node {
     char character;
     int frequency;
 
     Node* next;
+    Node* left;
+    Node* right;
 
     Node(char ch, int freq) {
         character = ch;
         frequency = freq;
+
         next = nullptr;
+        left = nullptr;
+        right = nullptr;
     }
 };
 
