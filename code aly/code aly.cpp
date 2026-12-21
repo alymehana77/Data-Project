@@ -297,6 +297,7 @@ void generateCodes(Node* root, string code, string codes[256]) {
     generateCodes(root->right, code + "1", codes);
 }
 //  Main
+
 int main() {
 
     string filename;
@@ -320,8 +321,9 @@ int main() {
     int uniqueCharacters = 0;
 
     for (int i = 0; i < 256; i++) {
-        if (frequencyTable[i] > 0)
+        if (frequencyTable[i] > 0) {
             uniqueCharacters++;
+        }
     }
 
     // Create Min Heap
@@ -341,25 +343,34 @@ int main() {
         temp = temp->next;
     }
 
-    cout << "\n========== Min Heap ==========\n";
+    // Build Huffman Tree
+    Node* root = buildHuffmanTree(heap);
 
-    while (!heap.isEmpty()) {
+    // Generate Huffman Codes
+    string codes[256];
 
-        Node* minNode = heap.extractMin();
+    generateCodes(root, "", codes);
 
-        if (minNode->character == ' ')
-            cout << "[SPACE]";
-        else if (minNode->character == '\n')
-            cout << "[NEW LINE]";
-        else if (minNode->character == '\t')
-            cout << "[TAB]";
-        else
-            cout << minNode->character;
+    // Display Huffman Codes
+    cout << "\n========== Huffman Codes ==========\n";
 
-        cout << " : " << minNode->frequency << endl;
+    for (int i = 0; i < 256; i++) {
 
-        delete minNode;
+        if (frequencyTable[i] > 0) {
+
+            if (i == ' ')
+                cout << "[SPACE]";
+            else if (i == '\n')
+                cout << "[NEW LINE]";
+            else if (i == '\t')
+                cout << "[TAB]";
+            else
+                cout << (char)i;
+
+            cout << " : " << codes[i] << endl;
+        }
     }
 
     return 0;
 }
+
