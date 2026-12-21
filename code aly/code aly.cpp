@@ -267,6 +267,35 @@ Node* buildHuffmanTree(MinHeap& heap) {
 
     return nullptr;
 }
+// Generate Huffman Codes
+void generateCodes(Node* root, string code, string codes[256]) {
+
+    // Check if the tree is empty
+    if (root == nullptr) {
+        return;
+    }
+
+    // Check if the current node is a leaf
+    if (root->left == nullptr && root->right == nullptr) {
+
+        unsigned char ch = (unsigned char)root->character;
+
+        // Handle the case of only one unique character
+        if (code == "") {
+            code = "0";
+        }
+
+        codes[ch] = code;
+
+        return;
+    }
+
+    // Traverse left with 0
+    generateCodes(root->left, code + "0", codes);
+
+    // Traverse right with 1
+    generateCodes(root->right, code + "1", codes);
+}
 //  Main
 int main() {
 
