@@ -123,7 +123,14 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="ahmed part.cpp" />
+    <ClCompile Include="code part.cpp" />
+    <ClCompile Include="compression.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="x64\Debug\input.txt.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="compression.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

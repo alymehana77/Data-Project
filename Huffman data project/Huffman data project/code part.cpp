@@ -1,26 +1,40 @@
+
 #include <iostream>
 #include <string>
 #include <fstream>
+#include "compression.h"
 using namespace std;
-//  Node Struct
+
+// Node Struct
 struct Node {
     char character;
     int frequency;
 
     Node* next;
+    Node* left;
+    Node* right;
 
     Node(char ch, int freq) {
         character = ch;
         frequency = freq;
         next = nullptr;
+        left = nullptr;
+        right = nullptr;
     }
 };
 
 // Frequency Table
-
 int frequencyTable[256] = { 0 };
 
+// Huffman Codes
+string codes[256];
+
+// Calculate Frequency
 bool calculateFrequency(string filename) {
+
+    for (int i = 0; i < 256; i++) {
+        frequencyTable[i] = 0;
+    }
 
     ifstream file(filename, ios::binary);
 
@@ -57,6 +71,9 @@ public:
     LinkedList() {
         head = nullptr;
     }
+
+    LinkedList(const LinkedList&) = delete;
+    LinkedList& operator=(const LinkedList&) = delete;
 
     void insert(char ch, int freq) {
 
@@ -98,11 +115,15 @@ public:
     }
 
     ~LinkedList() {
+
         Node* temp = head;
 
         while (temp != nullptr) {
+
             Node* nextNode = temp->next;
+
             delete temp;
+
             temp = nextNode;
         }
 
@@ -110,11 +131,8 @@ public:
     }
 };
 
-//  Create Nodes
-
-LinkedList createNodes() {
-
-    LinkedList list;
+// Create Nodes
+void createNodes(LinkedList& list) {
 
     for (int i = 0; i < 256; i++) {
 
@@ -122,12 +140,9 @@ LinkedList createNodes() {
             list.insert((char)i, frequencyTable[i]);
         }
     }
-
-    return list;
 }
 
-//  Min Heap
-
+// Min Heap
 class MinHeap {
 
 private:
@@ -137,6 +152,7 @@ private:
     int heapSize;
 
     void swapNodes(int i, int j) {
+
         Node* temp = heap[i];
         heap[i] = heap[j];
         heap[j] = temp;
@@ -162,16 +178,19 @@ private:
         while (true) {
 
             int smallest = index;
+
             int left = 2 * index + 1;
             int right = 2 * index + 2;
 
             if (left < heapSize &&
                 heap[left]->frequency < heap[smallest]->frequency) {
+
                 smallest = left;
             }
 
             if (right < heapSize &&
                 heap[right]->frequency < heap[smallest]->frequency) {
+
                 smallest = right;
             }
 
@@ -194,10 +213,15 @@ public:
         heap = new Node * [capacity];
     }
 
+    MinHeap(const MinHeap&) = delete;
+    MinHeap& operator=(const MinHeap&) = delete;
+
     void insert(Node* newNode) {
 
-        if (heapSize == capacity)
+        if (heapSize == capacity) {
+            cout << "Error: Heap is full!" << endl;
             return;
+        }
 
         heap[heapSize] = newNode;
 
@@ -216,7 +240,9 @@ public:
         heapSize--;
 
         if (heapSize > 0) {
+
             heap[0] = heap[heapSize];
+
             heapifyDown(0);
         }
 
@@ -231,12 +257,108 @@ public:
         delete[] heap;
     }
 };
-//  Main
+
+// ======================================
+// PERSON 2 - HUFFMAN TREE
+// ======================================
+
+// Build Huffman Tree
+Node* buildHuffmanTree(MinHeap& heap) {
+
+    if (heap.isEmpty())
+        return nullptr;
+
+    while (true) {
+
+        Node* left = heap.extractMin();
+
+        if (heap.isEmpty()) {
+            return left;
+        }
+
+        Node* right = heap.extractMin();
+
+        Node* parent = new Node(
+            '\0',
+            left->frequency + right->frequency
+        );
+
+        parent->left = left;
+        parent->right = right;
+
+        heap.insert(parent);
+    }
+}
+
+// Generate Huffman Codes
+void generateCodes(Node* root, string code) {
+
+    if (root == nullptr)
+        return;
+
+    // Leaf Node
+    if (root->left == nullptr && root->right == nullptr) {
+
+        unsigned char ch = (unsigned char)root->character;
+
+        if (code.empty())
+            code = "0";
+
+        codes[ch] = code;
+
+        return;
+    }
+
+    generateCodes(root->left, code + "0");
+
+    generateCodes(root->right, code + "1");
+}
+
+// Delete Huffman Tree
+void deleteHuffmanTree(Node* root) {
+
+    if (root == nullptr)
+        return;
+
+    deleteHuffmanTree(root->left);
+
+    deleteHuffmanTree(root->right);
+
+    delete root;
+}
+
+// Display Huffman Codes
+void displayCodes() {
+
+    cout << "\n========== Huffman Codes ==========\n";
+
+    for (int i = 0; i < 256; i++) {
+
+        if (frequencyTable[i] > 0) {
+
+            if (i == ' ')
+                cout << "[SPACE]";
+            else if (i == '\n')
+                cout << "[NEW LINE]";
+            else if (i == '\t')
+                cout << "[TAB]";
+            else
+                cout << (char)i;
+
+            cout << " : " << codes[i] << endl;
+        }
+    }
+}
+
+// MAIN
+
+
 int main() {
 
     string filename;
 
     cout << "Enter file name: ";
+
     cin >> filename;
 
     // Calculate Frequencies
@@ -245,16 +367,19 @@ int main() {
     }
 
     // Create Linked List
-    LinkedList nodes = createNodes();
+    LinkedList nodes;
+
+    createNodes(nodes);
 
     cout << "\n========== Frequency Table ==========\n";
 
     nodes.display();
 
-    // Count unique characters
+    // Count Unique Characters
     int uniqueCharacters = 0;
 
     for (int i = 0; i < 256; i++) {
+
         if (frequencyTable[i] > 0)
             uniqueCharacters++;
     }
@@ -276,25 +401,34 @@ int main() {
         temp = temp->next;
     }
 
-    cout << "\n========== Min Heap ==========\n";
+    // Build Huffman Tree
+    Node* root = buildHuffmanTree(heap);
 
-    while (!heap.isEmpty()) {
+    cout << "\n========== Huffman Tree ==========\n";
 
-        Node* minNode = heap.extractMin();
+    cout << "Huffman Tree built successfully!" << endl;
 
-        if (minNode->character == ' ')
-            cout << "[SPACE]";
-        else if (minNode->character == '\n')
-            cout << "[NEW LINE]";
-        else if (minNode->character == '\t')
-            cout << "[TAB]";
-        else
-            cout << minNode->character;
+    // Generate Codes
+    generateCodes(root, "");
 
-        cout << " : " << minNode->frequency << endl;
+    // Display Codes
+    displayCodes();
 
-        delete minNode;
+    
+    string compressedFile = filename + ".huff";
+
+    if (compressFile(filename, compressedFile, codes)) {
+
+        // DECOMPRESSION
+        string decompressedFile = filename + ".decompressed";
+
+        decompressFile(compressedFile, decompressedFile);
     }
+
+    // Delete Tree
+    deleteHuffmanTree(root);
+
+    cout << "\nProgram finished successfully!" << endl;
 
     return 0;
 }
