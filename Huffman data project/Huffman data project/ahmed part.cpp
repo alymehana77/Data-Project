@@ -26,6 +26,7 @@ int frequencyTable[256] = { 0 };
 
 bool calculateFrequency(string filename) {
 
+// Reset frequency table
 for (int i = 0; i < 256; i++) {
     frequencyTable[i] = 0;
 }
@@ -58,7 +59,7 @@ Node* head;
 LinkedList() {
     head = nullptr;
 }
-// Prevent copying
+// Prevent copying to avoid Double Free
 LinkedList(const LinkedList&) = delete;
 LinkedList& operator=(const LinkedList&) = delete;
 void insert(char ch, int freq) {
@@ -160,11 +161,14 @@ MinHeap(int size) {
     heapSize = 0;
     heap = new Node*[capacity];
 }
+// Prevent copying
 MinHeap(const MinHeap&) = delete;
 MinHeap& operator=(const MinHeap&) = delete;
 void insert(Node* newNode) {
-    if (heapSize == capacity)
+    if (heapSize == capacity) {
+        cout << "Error: Heap is full!" << endl;
         return;
+    }
     heap[heapSize] = newNode;
     heapifyUp(heapSize);
     heapSize++;
@@ -189,57 +193,6 @@ bool isEmpty() {
 
 };
 
-// Build Huffman Tree
-Node* buildHuffmanTree(MinHeap& heap) {
-
-while (!heap.isEmpty()) {
-    Node* leftNode = heap.extractMin();
-    if (heap.isEmpty()) {
-        return leftNode;
-    }
-    Node* rightNode = heap.extractMin();
-    Node* parent = new Node(
-        '\0',
-        leftNode->frequency + rightNode->frequency
-    );
-    parent->left = leftNode;
-    parent->right = rightNode;
-    heap.insert(parent);
-}
-return nullptr;
-
-}
-
-// Generate Huffman Codes
-void generateCodes(Node* root, string code, string codes[256]) {
-
-if (root == nullptr) {
-    return;
-}
-if (root->left == nullptr && root->right == nullptr) {
-    unsigned char ch = (unsigned char)root->character;
-    if (code == "") {
-        code = "0";
-    }
-    codes[ch] = code;
-    return;
-}
-generateCodes(root->left, code + "0", codes);
-generateCodes(root->right, code + "1", codes);
-
-}
-
-// Delete Huffman Tree
-void deleteHuffmanTree(Node* root) {
-
-if (root == nullptr)
-    return;
-deleteHuffmanTree(root->left);
-deleteHuffmanTree(root->right);
-delete root;
-
-}
-
 // Main
 int main() {
 
@@ -258,9 +211,8 @@ nodes.display();
 // Count Unique Characters
 int uniqueCharacters = 0;
 for (int i = 0; i < 256; i++) {
-    if (frequencyTable[i] > 0) {
+    if (frequencyTable[i] > 0)
         uniqueCharacters++;
-    }
 }
 // Create Min Heap
 MinHeap heap(uniqueCharacters);
@@ -273,28 +225,20 @@ while (temp != nullptr) {
     heap.insert(newNode);
     temp = temp->next;
 }
-// Build Huffman Tree
-Node* root = buildHuffmanTree(heap);
-// Generate Huffman Codes
-string codes[256];
-generateCodes(root, "", codes);
-// Display Huffman Codes
-cout << "\n========== Huffman Codes ==========\n";
-for (int i = 0; i < 256; i++) {
-    if (frequencyTable[i] > 0) {
-        if (i == ' ')
-            cout << "[SPACE]";
-        else if (i == '\n')
-            cout << "[NEW LINE]";
-        else if (i == '\t')
-            cout << "[TAB]";
-        else
-            cout << (char)i;
-        cout << " : " << codes[i] << endl;
-    }
+cout << "\n========== Min Heap ==========\n";
+while (!heap.isEmpty()) {
+    Node* minNode = heap.extractMin();
+    if (minNode->character == ' ')
+        cout << "[SPACE]";
+    else if (minNode->character == '\n')
+        cout << "[NEW LINE]";
+    else if (minNode->character == '\t')
+        cout << "[TAB]";
+    else
+        cout << minNode->character;
+    cout << " : " << minNode->frequency << endl;
+    delete minNode;
 }
-// Delete Huffman Tree
-deleteHuffmanTree(root);
 return 0;
 
 }
