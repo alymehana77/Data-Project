@@ -3,6 +3,7 @@
 #include <string>
 #include <fstream>
 #include "compression.h"
+#include <cstdio>
 using namespace std;
 
 // Node Struct
@@ -349,6 +350,109 @@ void displayCodes() {
         }
     }
 }
+void recursiveHuffmanCompression(string originalFile) {
+
+    string currentFile = originalFile;
+    string bestFile = originalFile;
+
+    long long bestSize = -1;
+
+    int successfulRounds = 0;
+    const int MAX_ROUNDS = 5;
+
+    cout << "\n========== BONUS 1 ==========\n";
+
+    for (int round = 1; round <= MAX_ROUNDS; round++) {
+
+        cout << "\nRound " << round << endl;
+
+        if (!calculateFrequency(currentFile))
+            break;
+
+        LinkedList nodes;
+        createNodes(nodes);
+
+        int uniqueCharacters = 0;
+
+        for (int i = 0; i < 256; i++) {
+            if (frequencyTable[i] > 0)
+                uniqueCharacters++;
+        }
+
+        MinHeap heap(uniqueCharacters);
+
+        Node* temp = nodes.head;
+
+        while (temp != nullptr) {
+
+            heap.insert(new Node(
+                temp->character,
+                temp->frequency
+            ));
+
+            temp = temp->next;
+        }
+
+        Node* root = buildHuffmanTree(heap);
+
+        for (int i = 0; i < 256; i++)
+            codes[i].clear();
+
+        generateCodes(root, "");
+
+        string nextFile = originalFile +
+            ".round" + to_string(round) + ".huff";
+
+        if (!compressFile(currentFile, nextFile, codes)) {
+            deleteHuffmanTree(root);
+            break;
+        }
+
+        deleteHuffmanTree(root);
+
+        ifstream input(nextFile, ios::binary | ios::ate);
+
+        if (!input.is_open())
+            break;
+
+        long long newSize = static_cast<long long>(input.tellg());
+        input.close();
+
+        if (bestSize == -1) {
+            ifstream original(originalFile, ios::binary | ios::ate);
+            bestSize = static_cast<long long>(original.tellg());
+            original.close();
+        }
+
+        cout << "Previous best size: " << bestSize << endl;
+        cout << "New size: " << newSize << endl;
+
+        if (newSize >= bestSize) {
+
+            cout << "Compression stopped: No improvement." << endl;
+
+            remove(nextFile.c_str());
+            break;
+        }
+
+        bestSize = newSize;
+        bestFile = nextFile;
+        currentFile = nextFile;
+
+        successfulRounds++;
+
+        cout << "Round successful!" << endl;
+    }
+
+    cout << "\nSuccessful rounds: "
+        << successfulRounds << endl;
+
+    cout << "Best compressed file: "
+        << bestFile << endl;
+
+    cout << "Best compressed size: "
+        << bestSize << " bytes" << endl;
+}
 
 // MAIN
 
@@ -424,7 +528,8 @@ int main() {
 
         decompressFile(compressedFile, decompressedFile);
     }
-
+     //- RECURSIVE HUFFMAN COMPRESSION
+    recursiveHuffmanCompression(filename);
     // Delete Tree
     deleteHuffmanTree(root);
 
